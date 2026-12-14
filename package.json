@@ -1,0 +1,37 @@
+{
+  "name": "fingersloth",
+  "version": "0.1.0",
+  "description": "Markdown to handwritten-looking PDF, drawn as vector pen strokes",
+  "type": "module",
+  "bin": {
+    "fingersloth": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx src/cli.ts",
+    "preview": "tsx src/cli.ts --glyph-sheet",
+    "prepare": "npm run build"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "mathjax-full": "^3.2.1",
+    "pdfkit": "^0.21.0",
+    "perfect-freehand": "^1.2.3",
+    "remark": "^15.0.1",
+    "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^26.6.12",
+    "@types/pdfkit": "^0.17.7",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}
