@@ -40,14 +40,69 @@ export interface ParsedDocument {
 const PLAIN: TextStyle = { bold: false, italic: false, link: false };
 const BULLETS = ["\u2022", "\u2013", "\u2022", "\u2013"];
 
+/**
+ * remark-math only understands `$...$` and `$$...$$`. Rewrite the LaTeX
+ * delimiters `\(...\)` and `\[...\]` to those, leaving code untouched.
+ * Line breaks are preserved, so source line numbers stay correct.
+ */
+export function convertLatexDelimiters(text: string): string {
+  const code = codeRanges(text);
+  const inCode = (at: number) => code.some(([a, b]) => at >= a && at < b);
+  const escaped = (at: number) => {
+    let n = 0;
+    for (let i = at - 1; i >= 0 && text[i] === "\\"; i--) n++;
+    return n % 2 === 1;
+  };
+  const pattern = /\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g;
+  return text.replace(pattern, (match, display: string | undefined, inline: string | undefined, at: number) => {
+    if (inCode(at) || escaped(at)) return match;
+    const body = display ?? inline!;
+    // The closing delimiter must not itself be an escaped backslash (e.g. `\\]`).
+    if (escaped(at + match.length - 2)) return match;
+    if (display !== undefined) return `$$${body}$$`;
+    if (body.includes("\n\n")) return match;
+    return `$${body.trim()}$`;
+  });
+}
+
+/** Character ranges [start, end) of fenced code blocks and inline code spans. */
+function codeRanges(text: string): [number, number][] {
+  const ranges: [number, number][] = [];
+  let fence: { marker: string; start: number } | null = null;
+  let offset = 0;
+  for (const line of text.split("\n")) {
+    const m = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (fence) {
+      if (m && m[1][0] === fence.marker[0] && m[1].length >= fence.marker.length && line.trim() === m[1]) {
+        ranges.push([fence.start, offset + line.length]);
+        fence = null;
+      }
+    } else if (m) {
+      fence = { marker: m[1], start: offset };
+    }
+    offset += line.length + 1;
+  }
+  if (fence) ranges.push([fence.start, text.length]);
+
+  const inFence = (at: number) => ranges.some(([a, b]) => at >= a && at < b);
+  for (const m of text.matchAll(/(`+)[\s\S]*?[^`]\1(?!`)|(`+)\2(?!`)/g)) {
+    if (!inFence(m.index!)) ranges.push([m.index!, m.index! + m[0].length]);
+  }
+  return ranges;
+}
+
 /** Markdown -> a flat list of blocks ready for layout. */
 export function parseMarkdown(source: string): ParsedDocument {
-  const text = source.normalize("NFC");
+  const text = convertLatexDelimiters(source.normalize("NFC"));
   const tree = remark().use(remarkMath).parse(text) as Root;
   /** `$$...$$` written inline (remark-math treats it as inline math). */
   const isDoubleDollar = (n: Nodes) => {
     const at = n.position?.start.offset;
-    return at !== undefined && text.startsWith("$$", at);
+    if (at === undefined) return false;
+    if (text.startsWith("$$", at)) return true;
+    // remark-math may report the offset at the whitespace just before the delimiter
+    const next = at + (text[at] === "\n" || text[at] === "\r" || text[at] === " " || text[at] === "\t" ? 1 : 0);
+    return next !== at && text.startsWith("$$", next);
   };
   const blocks: Block[] = [];
   const warnings: string[] = [];

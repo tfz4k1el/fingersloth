@@ -184,6 +184,17 @@ function addRule(el: LiteElement, m: Affine, ctx: WalkContext): void {
     const y = num(el, "y");
     const w = num(el, "width");
     const h = num(el, "height");
+    if (attr(el, "fill") === "none") {
+      // An outlined frame (\boxed, \fbox): draw its four sides.
+      const corners = [
+        { x, y },
+        { x: x + w, y },
+        { x: x + w, y: y + h },
+        { x, y: y + h },
+      ].map((p) => toUnits(apply(m, p), ctx));
+      for (let i = 0; i < 4; i++) ctx.rules.push({ from: corners[i], to: corners[(i + 1) % 4] });
+      return;
+    }
     if (w >= h) {
       a = { x, y: y + h / 2 };
       b = { x: x + w, y: y + h / 2 };

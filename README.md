@@ -18,18 +18,21 @@ fingersloth <input.md> [options]
 fingersloth --glyph-sheet [-o glyphs.pdf] [--seed N] [--temperature T]
 ```
 
-| Option | Default | |
-| --- | --- | --- |
-| `-o, --output` | input name with `.pdf` | output file |
-| `--temperature` | `0.5` | letter shape variation |
-| `--messiness` | `0.4` | slant, size, baseline and spacing drift |
-| `--ink` | `#1a2a6c` | ink colour (hex) |
-| `--paper` | `plain` | `plain`, `ruled`, `dotted`, `grid` |
-| `--page` | `a4` | `a4`, `letter`, `a5` |
-| `--margin` | `20` | mm |
-| `--line-height` | `8` | mm |
-| `--letter-spacing` | `0` | mm, added to the natural spacing |
-| `--seed` | `random` | integer, any text, or `random` |
+| Flag | Default | What it does | Example |
+| --- | --- | --- | --- |
+| `-o, --output <file>` | the input name, but `.pdf` | Where to write the PDF. | `-o notes.pdf` |
+| `--temperature <n>` | `0.5` | How much each letter’s *shape* changes. `0` = clean, identical letters; higher = wobblier/more distorted strokes. | `--temperature 1.2` |
+| `--messiness <n>` | `0.4` | How much the *writing* wanders: slant, letter size, baseline (up/down), and spacing drift across lines/words/letters. `0` = neat, sits on the line. | `--messiness 0` |
+| `--ink <#hex>` | `#1a2a6c` | Ink colour, as a hex colour code. | `--ink "#222222"` |
+| `--paper <kind>` | `plain` | Background: `plain`, `ruled` (lines + margin), `dotted`, or `grid`. | `--paper ruled` |
+| `--page <size>` | `a4` | Page size: `a4`, `letter`, or `a5`. | `--page letter` |
+| `--margin <mm>` | `20` | Empty border around the page, in millimetres. | `--margin 15` |
+| `--line-height <mm>` | `8` | Distance between writing lines, in millimetres. Writing is placed on these lines (so it lines up with ruled/grid paper). | `--line-height 10` |
+| `--letter-spacing <mm>` | `0` | Extra space added between letters (millimetres). Can be a small negative value to tighten. | `--letter-spacing 0.2` |
+| `--seed <n\|text\|random>` | `random` | The random seed. Same seed + same settings + same input = identical output. The program prints the seed it used, so you can reuse it. | `--seed 42` |
+| `--glyph-sheet` | off | Instead of converting Markdown, generate a reference sheet showing every glyph (stroke order, control points, and a few varied copies). | `--glyph-sheet -o glyphs.pdf` |
+| `-h, --help` | | Show help. | `-h` |
+| `-v, --version` | | Show version. | `-v` |
 
 Before anything is drawn, fingersloth prints every resolved setting, including
 the seed (pass it back with `--seed` to get the identical page again). It then
